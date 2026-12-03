@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History · Karachi Emergency AI</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/pages.css">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("kems-theme") || "dark"; } catch (e) {}</script>
+</head>
+<body class="page-body">
+  <header class="topbar glass" id="topbar"></header>
+  <main class="page">
+    <div class="page-title">Emergency history</div>
+    <div class="page-sub">Every emergency, dispatch and agent decision saved in PostgreSQL.</div>
+    <div class="kpis" id="kpis"></div>
+    <div class="glass" style="padding:0">
+      <div class="filters">
+        <div class="grow search-wrap" style="min-width:220px"><input class="input" id="q" placeholder="Search area, hospital, ambulance code, #ID…"></div>
+        <select class="select" id="fType"><option value="">All types</option></select>
+        <select class="select" id="fStatus"><option value="">All statuses</option>
+          <option value="queued">Queued</option><option value="dispatched">En route</option><option value="on_scene">On scene</option>
+          <option value="transporting">To hospital</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
+        <select class="select" id="fPriority"><option value="">All priorities</option><option value="P1">P1 Critical</option><option value="P2">P2 Urgent</option><option value="P3">P3 Standard</option></select>
+        <select class="select" id="fHospital"><option value="">All hospitals</option></select>
+        <input class="input" type="date" id="fFrom" title="From date">
+        <input class="input" type="date" id="fTo" title="To date">
+        <button class="btn" id="resetF"><i class="ti ti-filter-off"></i>Reset</button>
+        <button class="btn" id="csvBtn"><i class="ti ti-download"></i>CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="tbl">
+          <thead><tr>
+            <th data-sort="id">#</th><th data-sort="reported_at">Reported</th><th data-sort="type">Emergency</th><th>Location</th>
+            <th data-sort="priority">Priority</th><th>Ambulance</th><th>Hospital</th><th>Response</th><th>Total</th><th data-sort="status">Status</th><th></th>
+          </tr></thead>
+          <tbody id="rows"><tr><td colspan="11"><div class="skeleton" style="height:120px"></div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="pager"><span id="pageInfo"></span><div class="row"><button class="btn btn-sm" id="prev"><i class="ti ti-chevron-left"></i></button><button class="btn btn-sm" id="next"><i class="ti ti-chevron-right"></i></button></div></div>
+    </div>
+  </main>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="/static/js/history.js"></script>
+</body>
+</html>

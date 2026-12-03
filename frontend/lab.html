@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algorithm Lab · Karachi Emergency AI</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/pages.css">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("kems-theme") || "dark"; } catch (e) {}</script>
+</head>
+<body class="page-body">
+  <header class="topbar glass" id="topbar"></header>
+  <main class="page" style="max-width:none">
+    <div class="lab">
+      <aside class="glass lab-side">
+        <div>
+          <div class="page-title" style="font-size:24px;margin:0">Algorithm Lab</div>
+          <div class="muted" style="font-size:12.5px">Watch BFS, UCS, A* and Greedy search the real Karachi road network.</div>
+        </div>
+        <div class="seg" id="modeSeg"><button data-v="mission" class="on">Emergency mission</button><button data-v="points">Any two points</button></div>
+        <div id="missionBox">
+          <label class="lbl">1 · Click the map to mark the accident</label>
+          <div class="pt-row on"><div class="pt b">!</div><div class="grow"><b>Accident</b><div class="v" id="accV">Click anywhere in Karachi</div></div></div>
+          <label class="lbl" style="margin-top:10px">2 · Emergency type</label>
+          <select class="select" id="typeSel"></select>
+          <div class="muted" style="font-size:12px;margin-top:8px">The agents choose the nearest free ambulance and the right hospital, then all four algorithms
+            are run on <b>both legs</b>: ambulance → accident and accident → hospital.</div>
+        </div>
+        <div id="pointsBox" class="hidden">
+          <label class="lbl">Points (click on the map)</label>
+          <div class="pt-row on" id="ptA"><div class="pt a">A</div><div class="grow"><b>Start</b><div class="v" id="ptAv">Click the map</div></div></div>
+          <div style="height:8px"></div>
+          <div class="pt-row" id="ptB"><div class="pt b">B</div><div class="grow"><b>Goal</b><div class="v" id="ptBv">Then click the goal</div></div></div>
+          <div class="row mt6" style="margin-top:8px">
+            <button class="btn btn-sm" id="presetBtn"><i class="ti ti-wand"></i>Example: Orangi → JPMC</button>
+            <button class="btn btn-sm" id="swapBtn"><i class="ti ti-arrows-exchange"></i>Swap</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl">Algorithms</label>
+          <div class="grid" style="gap:6px" id="algChecks"></div>
+        </div>
+        <div>
+          <label class="lbl">Path cost</label>
+          <div class="seg" id="optSeg"><button data-v="time" class="on">Travel time</button><button data-v="distance">Distance</button></div>
+          <label class="lbl" style="margin-top:10px">Traffic</label>
+          <div class="seg" id="trafficSeg"><button data-v="free">Light</button><button data-v="normal" class="on">Normal</button><button data-v="rush">Rush hour</button></div>
+        </div>
+        <button class="btn btn-blue btn-lg" id="runBtn"><i class="ti ti-player-play"></i><span>Run search</span></button>
+        <div class="seg" id="viewSeg"><button data-v="race" class="on">Animate all</button><button data-v="one">One at a time</button></div>
+        <div class="theory card">
+          <h4 style="margin-top:0">How to read it</h4>
+          Dots are intersections the algorithm <b>expanded</b>, in order. Fewer dots = smarter search.
+          UCS grows like a circle around A; A* stretches toward B because its heuristic
+          <code>h(n) = straight-line distance ÷ max speed</code> points the way. Both find the same optimal route.
+        </div>
+      </aside>
+
+      <section class="lab-map">
+        <div id="labMap"></div>
+        <div class="lab-overlay" id="labOverlay"></div>
+      </section>
+
+      <aside class="glass lab-side results">
+        <div class="row"><b style="font-size:15px">Results</b><span class="muted grow" id="resMeta" style="font-size:12px;text-align:right"></span></div>
+        <div id="missionSummary"></div>
+        <div id="resultCards" class="grid" style="gap:8px"><div class="empty" style="padding:30px 10px"><i class="ti ti-flask"></i>Pick A and B, then press <b>Run search</b>.</div></div>
+        <div class="chart-wrap"><canvas id="chNodes"></canvas></div>
+        <div class="chart-wrap"><canvas id="chCost"></canvas></div>
+        <div class="card theory">
+          <h4 style="margin-top:0">Properties</h4>
+          <table class="table compact">
+            <thead><tr><th></th><th>Complete</th><th>Optimal</th><th>Uses</th></tr></thead>
+            <tbody>
+              <tr><td><b>BFS</b></td><td>Yes</td><td>No*</td><td>FIFO queue</td></tr>
+              <tr><td><b>UCS</b></td><td>Yes</td><td>Yes</td><td>g(n)</td></tr>
+              <tr><td><b>A*</b></td><td>Yes</td><td>Yes</td><td>g(n) + h(n)</td></tr>
+              <tr><td><b>Greedy</b></td><td>No</td><td>No</td><td>h(n)</td></tr>
+            </tbody>
+          </table>
+          <div class="muted" style="font-size:11px">*BFS is optimal only when every road has the same cost.</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script type="module" src="/static/js/lab.js"></script>
+</body>
+</html>

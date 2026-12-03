@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Karachi Emergency AI</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/pages.css">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("kems-theme") || "dark"; } catch (e) {}</script>
+</head>
+<body class="page-body">
+  <header class="topbar glass" id="topbar"></header>
+  <main class="page">
+    <section id="loginView" class="hidden">
+      <form class="glass login-box" id="loginForm" autocomplete="on">
+        <div class="brand-logo" style="width:48px;height:48px;font-size:26px;margin-bottom:14px"><i class="ti ti-lock"></i></div>
+        <h2>Control room login</h2>
+        <div class="muted" style="margin-bottom:18px">Admins manage hospitals, the ambulance fleet and users.</div>
+        <label class="lbl" for="u">Username</label>
+        <input class="input" id="u" name="username" autocomplete="username" required>
+        <label class="lbl" for="p" style="margin-top:12px">Password</label>
+        <input class="input" id="p" name="password" type="password" autocomplete="current-password" required>
+        <div class="muted" style="font-size:12px;margin-top:8px">Default accounts are listed in <code>.env.example</code> / README.</div>
+        <button class="btn btn-primary btn-lg w100" style="margin-top:16px;width:100%"><i class="ti ti-login"></i>Log in</button>
+      </form>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <div class="row" style="align-items:flex-end">
+        <div class="grow"><div class="page-title">Control room</div><div class="page-sub" id="who"></div></div>
+        <button class="btn" id="logout"><i class="ti ti-logout"></i>Log out</button>
+      </div>
+      <div class="admin-tabs" id="adminTabs">
+        <button data-t="overview" class="on"><i class="ti ti-chart-pie"></i>Analytics</button>
+        <button data-t="fleet"><i class="ti ti-building-hospital"></i>Hospitals & fleet</button>
+        <button data-t="users"><i class="ti ti-users"></i>Users</button>
+        <button data-t="system"><i class="ti ti-settings"></i>System</button>
+      </div>
+
+      <div data-view="overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="admin-grid">
+          <div class="glass section"><h3><i class="ti ti-chart-donut"></i>Emergencies by type</h3><div class="chart-wrap" style="height:260px"><canvas id="cType"></canvas></div></div>
+          <div class="glass section"><h3><i class="ti ti-clock"></i>Emergencies by hour (Karachi time)</h3><div class="chart-wrap" style="height:260px"><canvas id="cHour"></canvas></div></div>
+          <div class="glass section"><h3><i class="ti ti-building-hospital"></i>Busiest destination hospitals</h3><div class="chart-wrap" style="height:260px"><canvas id="cHosp"></canvas></div></div>
+          <div class="glass section"><h3><i class="ti ti-clock-bolt"></i>Average response time by type (min)</h3><div class="chart-wrap" style="height:260px"><canvas id="cResp"></canvas></div></div>
+        </div>
+      </div>
+
+      <div data-view="fleet" class="hidden">
+        <div class="glass" style="padding:0">
+          <div class="filters"><div class="grow"><input class="input" id="hq" placeholder="Filter hospitals…"></div>
+            <span class="muted" style="font-size:12px">Click an ambulance to switch it between available ⇄ maintenance. Busy units are on missions.</span></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>Hospital</th><th>Specialties</th><th>24/7 ER</th><th>Ambulances</th><th>Add unit</th></tr></thead>
+            <tbody id="hRows"></tbody></table></div>
+        </div>
+      </div>
+
+      <div data-view="users" class="hidden">
+        <div class="admin-grid">
+          <div class="glass section"><h3><i class="ti ti-users"></i>Users</h3><table class="table compact"><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Created</th></tr></thead><tbody id="uRows"></tbody></table></div>
+          <form class="glass section" id="userForm"><h3><i class="ti ti-user-plus"></i>Add user</h3>
+            <label class="lbl">Username</label><input class="input" name="username" required minlength="3">
+            <label class="lbl" style="margin-top:10px">Full name</label><input class="input" name="full_name">
+            <label class="lbl" style="margin-top:10px">Password (min 6)</label><input class="input" name="password" type="password" required minlength="6" autocomplete="new-password">
+            <label class="lbl" style="margin-top:10px">Role</label><select class="select" name="role"><option value="operator">Operator</option><option value="admin">Admin</option></select>
+            <button class="btn btn-blue" style="margin-top:14px"><i class="ti ti-plus"></i>Create user</button></form>
+        </div>
+      </div>
+
+      <div data-view="system" class="hidden">
+        <div class="admin-grid">
+          <div class="glass section"><h3><i class="ti ti-topology-star-3"></i>AI system</h3><div id="sysInfo" class="grid" style="gap:8px"></div></div>
+          <div class="glass section"><h3><i class="ti ti-database"></i>Data tools</h3>
+            <p class="muted" style="margin-top:0">Fill History, analytics and the heatmap with realistic past incidents. Each one is computed by the real agents with A* routes on Karachi roads (takes ~1 s per incident).</p>
+            <div class="row"><input class="input" id="simCount" type="number" min="1" max="40" value="20" style="width:90px"><button class="btn btn-blue" id="simBtn"><i class="ti ti-wand"></i><span>Generate past incidents</span></button></div>
+            <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+            <p class="muted">Reset deletes all emergencies, frees every ambulance and reopens all roads. Hospitals and users stay.</p>
+            <button class="btn" id="resetBtn" style="border-color:var(--accent);color:var(--accent)"><i class="ti ti-trash"></i>Reset demo data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script type="module" src="/static/js/admin.js"></script>
+</body>
+</html>

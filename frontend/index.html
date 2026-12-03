@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karachi Emergency AI · Live Dispatch</title>
+  <meta name="description" content="Agentic AI ambulance dispatch for Karachi: real roads, 3D map, BFS/UCS/A* routing.">
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/dashboard.css">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("kems-theme") || "dark"; } catch (e) {}</script>
+</head>
+<body class="dash">
+  <div id="splash">
+    <div class="splash-inner">
+      <div class="splash-logo"><i class="ti ti-ambulance"></i></div>
+      <div class="splash-title">KARACHI EMERGENCY AI</div>
+      <div class="splash-sub">Agentic ambulance dispatch on real Karachi roads</div>
+      <div class="splash-steps" id="splashSteps">
+        <div data-step="map"><span class="spin"></span>Loading 3D city map</div>
+        <div data-step="server"><span class="spin"></span>Connecting to AI agents</div>
+        <div data-step="data"><span class="spin"></span>Loading hospitals and ambulance fleet</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="map" aria-label="3D map of Karachi"></div>
+
+  <header class="topbar glass" id="topbar"></header>
+
+  <!-- ===================== left: report emergency ===================== -->
+  <aside class="panel-left glass" id="panelLeft" aria-label="Report emergency">
+    <div class="pl-head">
+      <div class="grow">
+        <div class="pl-title"><i class="ti ti-urgent"></i>Report emergency</div>
+        <div class="pl-sub">AI agents choose the ambulance, hospital and road route</div>
+      </div>
+      <button class="btn btn-icon sm btn-ghost" id="collapseLeft" title="Hide panel" aria-label="Hide panel"><i class="ti ti-layout-sidebar-left-collapse"></i></button>
+    </div>
+    <div class="pl-body">
+      <section>
+        <label class="lbl" for="placeSearch">1 · Location</label>
+        <div class="search-wrap">
+          <i class="ti ti-search"></i>
+          <input id="placeSearch" class="input" placeholder="Search area, road or landmark…" autocomplete="off">
+          <div class="search-results hidden" id="searchResults" role="listbox"></div>
+        </div>
+        <div class="loc-card" id="locCard"><i class="ti ti-hand-click"></i><div>Click anywhere on the map of Karachi to mark the accident.</div></div>
+        <div class="row mt6">
+          <button class="btn btn-sm" id="randomLoc"><i class="ti ti-dice-5"></i>Random place</button>
+          <button class="btn btn-sm" id="myLoc"><i class="ti ti-current-location"></i>My location</button>
+        </div>
+      </section>
+      <section>
+        <label class="lbl">2 · Emergency type</label>
+        <div class="type-grid" id="typeGrid"></div>
+        <div class="spec-box hidden" id="specBox"></div>
+      </section>
+      <section>
+        <label class="lbl">3 · Danger signs</label>
+        <div class="row wrap" id="flagRow"></div>
+      </section>
+      <section>
+        <label class="lbl" for="desc">4 · Describe it (English or Roman Urdu) <span class="badge purple"><i class="ti ti-sparkles"></i>AI</span></label>
+        <textarea id="desc" class="input" rows="2" maxlength="600" placeholder="e.g. abbu ko seene mein dard hai aur pasina aa raha hai"></textarea>
+        <div class="ai-hint hidden" id="aiHint"></div>
+      </section>
+      <details class="adv" id="adv">
+        <summary><i class="ti ti-adjustments-horizontal"></i>Routing options</summary>
+        <label class="lbl">Search algorithm the ambulance follows</label>
+        <div class="seg" id="algSeg">
+          <button data-v="astar" class="on">A*</button><button data-v="ucs">UCS</button>
+          <button data-v="bfs">BFS</button><button data-v="greedy">Greedy</button>
+        </div>
+        <label class="lbl">Optimise for</label>
+        <div class="seg" id="optSeg"><button data-v="time" class="on">Fastest time</button><button data-v="distance">Shortest distance</button></div>
+        <label class="lbl">Traffic</label>
+        <div class="seg" id="trafficSeg">
+          <button data-v="live" class="on">Live</button><button data-v="free">Light</button>
+          <button data-v="normal">Normal</button><button data-v="rush">Rush</button>
+        </div>
+        <label class="row" style="margin-top:12px;font-size:12.5px;cursor:pointer">
+          <input type="checkbox" id="showSearch" checked style="accent-color:var(--accent)">Show the AI route search on the map before driving
+        </label>
+      </details>
+    </div>
+    <div class="pl-foot">
+      <button class="btn btn-primary btn-lg w100" id="dispatchBtn"><i class="ti ti-ambulance"></i><span>Dispatch ambulance</span></button>
+      <div class="numbers" id="numbers"></div>
+    </div>
+  </aside>
+  <button class="btn glass reopen left hidden" id="openLeft"><i class="ti ti-urgent"></i>Report</button>
+
+  <!-- ===================== right: insights ===================== -->
+  <aside class="panel-right glass" id="panelRight" aria-label="Mission insights">
+    <div class="row" style="padding:6px 6px 0">
+      <div class="tabs grow" id="tabs" role="tablist" style="border:0">
+        <button data-tab="agents" class="on" role="tab"><i class="ti ti-robot"></i>Agents</button>
+        <button data-tab="hospitals" role="tab"><i class="ti ti-building-hospital"></i>Hospitals</button>
+        <button data-tab="routes" role="tab"><i class="ti ti-route"></i>Algorithms</button>
+        <button data-tab="steps" role="tab"><i class="ti ti-arrows-split-2"></i>Directions</button>
+        <button data-tab="guide" role="tab"><i class="ti ti-book-2"></i>Guide</button>
+      </div>
+      <button class="btn btn-icon sm btn-ghost" id="collapseRight" title="Hide panel" aria-label="Hide panel"><i class="ti ti-layout-sidebar-right-collapse"></i></button>
+    </div>
+    <div style="height:1px;background:var(--line)"></div>
+    <div class="tab-body" id="tab-agents"></div>
+    <div class="tab-body hidden" id="tab-hospitals"></div>
+    <div class="tab-body hidden" id="tab-routes"></div>
+    <div class="tab-body hidden" id="tab-steps"></div>
+    <div class="tab-body hidden" id="tab-guide"></div>
+  </aside>
+  <button class="btn glass reopen right hidden" id="openRight"><i class="ti ti-chart-dots-3"></i>Insights</button>
+
+  <!-- ===================== map tools ===================== -->
+  <div class="map-tools glass" id="mapTools">
+    <button class="btn btn-icon" data-mode="night" data-tip="Night city"><i class="ti ti-moon-stars"></i></button>
+    <button class="btn btn-icon" data-mode="day" data-tip="Day map"><i class="ti ti-sun-high"></i></button>
+    <button class="btn btn-icon" data-mode="satellite" data-tip="Satellite"><i class="ti ti-satellite"></i></button>
+    <div class="sep"></div>
+    <button class="btn btn-icon on" id="btn3d" data-tip="3D buildings & tilt"><i class="ti ti-3d-cube-sphere"></i></button>
+    <button class="btn btn-icon on" id="btnHosp" data-tip="Hospitals"><i class="ti ti-building-hospital"></i></button>
+    <button class="btn btn-icon" id="btnHeat" data-tip="Emergency heatmap"><i class="ti ti-flame"></i></button>
+    <div class="sep"></div>
+    <button class="btn btn-icon danger" id="btnBlock" data-tip="Close a road (traffic block)"><i class="ti ti-barrier-block"></i></button>
+    <button class="btn btn-icon" id="btnHome" data-tip="Show all of Karachi"><i class="ti ti-home"></i></button>
+  </div>
+
+  <div class="missions-dock" id="missionsDock"></div>
+
+  <div class="minimap glass hidden" id="minimapBox"><span class="mm-label">Mini map</span><div id="minimap"></div></div>
+
+  <!-- ===================== game HUD ===================== -->
+  <div class="hud glass hidden" id="hud">
+    <div class="hud-nav">
+      <div class="turn-icon" id="hudTurnIcon"><i class="ti ti-arrow-up"></i></div>
+      <div class="grow" style="min-width:0">
+        <div class="hud-dist hud-font" id="hudTurnDist">—</div>
+        <div class="hud-instr" id="hudInstr">—</div>
+        <div class="hud-then muted" id="hudThen"></div>
+      </div>
+      <div class="speedo" aria-label="Speed">
+        <svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="none" stroke="var(--panel-3)" stroke-width="6" stroke-dasharray="146 195" stroke-linecap="round"/>
+          <circle id="speedArc" cx="37" cy="37" r="31" fill="none" stroke="url(#spg)" stroke-width="6" stroke-dasharray="0 195" stroke-linecap="round"/>
+          <defs><linearGradient id="spg"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#ff3b4f"/></linearGradient></defs></svg>
+        <div class="speed-v hud-font" id="hudSpeed">0</div><div class="speed-u">KM/H</div>
+      </div>
+    </div>
+    <div class="hud-meta">
+      <div class="phase" id="hudPhase"><span class="dot"></span><span id="hudPhaseTxt">To patient</span></div>
+      <div class="kv"><span>ETA</span><b class="hud-font" id="hudEta">--:--</b></div>
+      <div class="kv"><span>Distance left</span><b class="hud-font" id="hudDist">—</b></div>
+      <div class="kv"><span>Total trip</span><b class="hud-font" id="hudTotal">—</b></div>
+      <div class="kv golden" id="hudGoldenBox"><span>Golden time left</span><b class="hud-font" id="hudGolden">—</b></div>
+    </div>
+    <div class="progress" title="Trip progress (blue = to patient, red = to hospital)"><div class="bar" id="hudBar" style="width:0"></div><div class="bar2" id="hudBar2" style="width:0"></div></div>
+    <div class="hud-controls">
+      <button class="btn btn-icon sm" id="playBtn" title="Pause / resume (Space)"><i class="ti ti-player-pause"></i></button>
+      <div class="speed-ctl" title="Simulation speed">
+        <i class="ti ti-gauge"></i><input type="range" id="speedRange" min="0" max="7" step="1" value="3" aria-label="Simulation speed"><span id="speedLbl" class="hud-font">10×</span>
+      </div>
+      <div class="seg cam-seg" id="camSeg">
+        <button data-cam="chase" class="on" title="Game chase camera"><i class="ti ti-steering-wheel"></i>Chase</button>
+        <button data-cam="follow" title="Follow from above"><i class="ti ti-focus-2"></i>Follow</button>
+        <button data-cam="overview" title="Whole route"><i class="ti ti-route-2"></i>Route</button>
+        <button data-cam="free" title="Move the map yourself"><i class="ti ti-hand-move"></i>Free</button>
+      </div>
+      <button class="btn btn-icon sm" id="cancelBtn" title="Cancel mission"><i class="ti ti-x"></i></button>
+    </div>
+  </div>
+
+  <!-- ===================== live route-search panel ===================== -->
+  <div class="search-panel glass hidden" id="searchPanel" aria-live="polite">
+    <div class="sp-head">
+      <div class="sp-icon"><i class="ti ti-route-scan"></i></div>
+      <div class="grow">
+        <div class="sp-title" id="spTitle">A* route search</div>
+        <div class="sp-sub" id="spSub">Ambulance base → accident</div>
+      </div>
+      <div class="sp-badge" id="spBadge">SEARCHING</div>
+    </div>
+    <div class="sp-grid">
+      <div><span>Intersections expanded</span><b class="hud-font" id="spNodes">0</b></div>
+      <div><span>Frontier (max)</span><b class="hud-font" id="spFrontier">0</b></div>
+      <div><span>Search time</span><b class="hud-font" id="spMs">0 ms</b></div>
+      <div><span>Route found</span><b class="hud-font" id="spRoute">—</b></div>
+    </div>
+    <div class="sp-bar"><div id="spBar"></div></div>
+    <div class="sp-formula" id="spFormula">f(n) = g(n) + h(n) · g = travel time so far · h = straight-line distance ÷ max speed</div>
+    <div class="sp-steps" id="spSteps">
+      <div data-s="0"><i class="ti ti-map-pin"></i>Snap points to the road graph</div>
+      <div data-s="1"><i class="ti ti-topology-ring-2"></i>Expand intersections (lowest f first)</div>
+      <div data-s="2"><i class="ti ti-flag-3"></i>Goal reached · optimal path</div>
+      <div data-s="3"><i class="ti ti-route"></i>Trace parent pointers → nearest route</div>
+    </div>
+    <button class="btn btn-sm btn-ghost sp-skip" id="spSkip"><i class="ti ti-player-skip-forward"></i>Skip</button>
+  </div>
+
+  <div class="reroute-banner hidden" id="rerouteBanner"><i class="ti ti-refresh"></i><span>Road closed ahead · Rerouting…</span></div>
+  <div class="tool-hint hidden" id="toolHint"><i class="ti ti-barrier-block"></i>Click on a road to close it · Esc to cancel</div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script type="module" src="/static/js/dashboard.js"></script>
+</body>
+</html>

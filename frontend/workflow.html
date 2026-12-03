@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow · Karachi Emergency AI</title>
+<link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #17171b; --panel: #222227; --text: #e8e8ec; --muted: #9a9aa6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", Inter, system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid #2d2d33; background: #1c1c21; flex-wrap: wrap; }
+  header .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; background: linear-gradient(135deg, #ff3b4f, #ff7849); }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header .tabs { display: flex; gap: 2px; background: #26262c; padding: 3px; border-radius: 9px; margin-left: 20px; }
+  header .tabs span { padding: 6px 14px; border-radius: 7px; font-size: 13px; color: var(--muted); }
+  header .tabs span.on { background: #34343b; color: var(--text); }
+  header .right { margin-left: auto; display: flex; gap: 8px; }
+  button { font: inherit; border: 1px solid #3a3a42; background: #2a2a30; color: var(--text); padding: 8px 14px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  button:hover { background: #34343b; }
+  button.primary { background: #ff6d3a; border-color: #ff6d3a; color: #fff; }
+  a.back { color: var(--muted); font-size: 13px; text-decoration: none; }
+  .canvas-wrap { padding: 14px; }
+  svg#wf { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid #2d2d33; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; padding: 10px 18px 22px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🚑</div>
+  <div><h1>Karachi Emergency AI · Agentic Workflow</h1><div class="sub">How one emergency flows through the AI agents, search algorithms and PostgreSQL</div></div>
+  <div class="tabs"><span class="on">Editor</span><span>Executions</span><span>Evaluations</span></div>
+  <div class="right">
+    <a class="back" href="/">← Back to live map</a>
+    <button id="pngSlide">Download PNG (slide)</button>
+    <button id="pngInsta" class="primary">Download PNG (Instagram)</button>
+  </div>
+</header>
+<div class="canvas-wrap"><svg id="wf" viewBox="0 0 1700 1000" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="legend">
+  <span><i style="background:#ff6d5a"></i>Trigger</span>
+  <span><i style="background:#a78bfa"></i>AI agent</span>
+  <span><i style="background:#22c55e"></i>Search algorithm (tool)</span>
+  <span><i style="background:#3b82f6"></i>PostgreSQL (memory)</span>
+  <span><i style="background:#f59e0b"></i>Decision (IF / Switch)</span>
+  <span><i style="background:#22d3ee"></i>3D map / output</span>
+</div>
+
+<script>
+// ---------------------------------------------------------------- data
+// kind: trigger | agent | node | if | db
+const N = [
+  // row 1: planning (all agents)
+  { id: "trig", x: 50, y: 250, kind: "trigger", icon: "📍", label: "Emergency", sub: "map click / text" },
+  { id: "triage", x: 170, y: 245, kind: "agent", w: 190, icon: "🩺", label: "Triage Agent", sub: "simple reflex + learning",
+    tools: [{ icon: "🧠", label: "Naive Bayes", tag: "Model" }, { icon: "📋", label: "IF-THEN rules", tag: "Tool" }] },
+  { id: "sw", x: 420, y: 250, kind: "if", icon: "🔀", label: "Switch", sub: "danger signs?" },
+  { id: "er", x: 560, y: 70, kind: "node", icon: "⚡", label: "Nearest ER rule", sub: "resuscitate first", color: "#f59e0b" },
+  { id: "snap", x: 560, y: 250, kind: "node", icon: "🛣️", label: "Snap to road", sub: "Karachi graph 185,005 nodes", color: "#22c55e" },
+  { id: "hosp", x: 720, y: 95, kind: "agent", w: 200, icon: "🏥", label: "Hospital Agent", sub: "utility-based",
+    tools: [{ icon: "🔍", label: "Multi-goal UCS", tag: "Tool", c: "#22c55e" }, { icon: "🐘", label: "hospitals", tag: "Memory", c: "#3b82f6" }] },
+  { id: "disp", x: 720, y: 395, kind: "agent", w: 200, icon: "🚑", label: "Dispatch Agent", sub: "goal-based",
+    tools: [{ icon: "↩️", label: "Reverse UCS", tag: "Tool", c: "#22c55e" }, { icon: "🐘", label: "ambulances", tag: "Memory", c: "#3b82f6" }] },
+  { id: "merge", x: 990, y: 250, kind: "node", icon: "🔗", label: "Merge", sub: "both decisions", color: "#9a9aa6" },
+  { id: "fleet1", x: 1120, y: 250, kind: "node", icon: "🔒", label: "Fleet Agent", sub: "reserve unit", color: "#a78bfa" },
+  { id: "route", x: 1250, y: 245, kind: "agent", w: 200, icon: "🧭", label: "Routing Agent", sub: "problem-solving search",
+    tools: [{ icon: "⭐", label: "A* search", tag: "Tool", c: "#22c55e" }, { icon: "📊", label: "BFS·UCS·Greedy", tag: "Tool", c: "#22c55e" }] },
+  { id: "db", x: 1520, y: 250, kind: "db", icon: "🐘", label: "PostgreSQL", sub: "emergency · dispatch · agent logs" },
+  // row 2: execution on the 3D map
+  { id: "anim", x: 80, y: 760, kind: "node", icon: "✨", label: "Route search animation", sub: "explored nodes → nearest route", color: "#22d3ee" },
+  { id: "drive1", x: 250, y: 760, kind: "node", icon: "🚑", label: "Drive to patient", sub: "3D ambulance, turn-by-turn", color: "#22d3ee" },
+  { id: "block", x: 420, y: 760, kind: "if", icon: "🚧", label: "If", sub: "road closed?" },
+  { id: "reroute", x: 420, y: 875, kind: "node", icon: "🔁", label: "Re-route (A*)", sub: "from current position", color: "#22c55e" },
+  { id: "pickup", x: 590, y: 760, kind: "node", icon: "🛏️", label: "Pickup patient", sub: "search: accident → hospital", color: "#22d3ee" },
+  { id: "drive2", x: 760, y: 760, kind: "node", icon: "🏥", label: "Drive to hospital", sub: "golden-hour timer", color: "#22d3ee" },
+  { id: "fleet2", x: 930, y: 760, kind: "node", icon: "✅", label: "Fleet Agent", sub: "free ambulance", color: "#a78bfa" },
+  { id: "queue", x: 1100, y: 760, kind: "if", icon: "⏳", label: "If", sub: "emergency queued?" },
+  { id: "hist", x: 1270, y: 760, kind: "db", icon: "📜", label: "History & CSV", sub: "filters, route replay" },
+  { id: "admin", x: 1440, y: 760, kind: "node", icon: "📈", label: "Admin analytics", sub: "charts, heatmap, fleet", color: "#22d3ee" },
+];
+const E = [
+  ["trig", "triage"], ["triage", "sw"], ["sw", "er", "danger"], ["sw", "snap", "normal"], ["er", "snap"],
+  ["snap", "hosp"], ["snap", "disp"], ["hosp", "merge"], ["disp", "merge"], ["merge", "fleet1"], ["fleet1", "route"], ["route", "db"],
+  ["db", "anim", "", "wrap"], ["anim", "drive1"], ["drive1", "block"], ["block", "pickup", "false"], ["block", "reroute", "true", "down"],
+  ["reroute", "drive1", "", "back"], ["pickup", "drive2"], ["drive2", "fleet2"], ["fleet2", "queue"], ["queue", "hist", "false"],
+  ["queue", "triage", "true · auto-dispatch", "loop"], ["hist", "admin"],
+];
+
+// ---------------------------------------------------------------- render
+const S = 80; // standard node size
+const svg = document.getElementById("wf");
+const ns = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const COLOR = { trigger: "#ff6d5a", agent: "#a78bfa", if: "#f59e0b", db: "#3b82f6" };
+const byId = Object.fromEntries(N.map((n) => [n.id, n]));
+const box = (n) => ({ w: n.w || S, h: n.kind === "agent" ? 90 : S });
+const outP = (n) => { const b = box(n); return [n.x + b.w, n.y + b.h / 2]; };
+const inP = (n) => { const b = box(n); return [n.x, n.y + b.h / 2]; };
+const FONT = "Segoe UI, Inter, system-ui, sans-serif";
+
+function draw() {
+  svg.innerHTML = "";
+  const defs = el("defs");
+  const pat = el("pattern", { id: "dots", width: 22, height: 22, patternUnits: "userSpaceOnUse" });
+  pat.append(el("circle", { cx: 1, cy: 1, r: 1.1, fill: "#2f2f36" }));
+  const glow = el("filter", { id: "glow", x: "-30%", y: "-30%", width: "160%", height: "160%" });
+  glow.append(el("feGaussianBlur", { stdDeviation: 6, result: "b" }));
+  const m = el("feMerge"); m.append(el("feMergeNode", { in: "b" }), el("feMergeNode", { in: "SourceGraphic" }));
+  glow.append(m);
+  const arrow = el("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+  arrow.append(el("path", { d: "M1 1L9 5L1 9", fill: "none", stroke: "#8c8c97", "stroke-width": 1.6 }));
+  defs.append(pat, glow, arrow);
+  svg.append(defs);
+  svg.append(el("rect", { width: 1700, height: 1000, fill: "#17171b" }), el("rect", { width: 1700, height: 1000, fill: "url(#dots)" }));
+
+  // section labels
+  const sec = (y, t) => { svg.append(el("text", { x: 40, y, fill: "#6e6e7a", "font-size": 15, "font-weight": 700, "font-family": FONT, "letter-spacing": 2 }, t)); };
+  sec(40, "1 · AI PLANNING  (FastAPI backend)");
+  sec(700, "2 · EXECUTION  (3D map in the browser)");
+  svg.append(el("line", { x1: 40, y1: 655, x2: 1660, y2: 655, stroke: "#2b2b31", "stroke-dasharray": "6 6" }));
+
+  // edges
+  for (const [a, b, label, mode] of E) {
+    const A = byId[a], B = byId[b];
+    let [x1, y1] = outP(A), [x2, y2] = inP(B), d;
+    if (mode === "wrap") {              // last node of row 1 down to the first of row 2
+      [x1, y1] = [A.x + S / 2, A.y + S];
+      d =`M${x1},${y1} C${x1},${y1 + 200} 900,${610} 600,${610} S${x2 - 50},${615} ${x2 - 40},${y2 - 40} S${x2 - 30},${y2} ${x2},${y2}`;
+    } else if (mode === "down") {
+      [x1, y1] = [A.x + S / 2, A.y + S]; [x2, y2] = [B.x + S / 2, B.y];
+      d = `M${x1},${y1} L${x2},${y2}`;
+    } else if (mode === "back") {
+      [x1, y1] = [A.x, A.y + S / 2]; [x2, y2] = [B.x + S / 2, B.y + S];
+      d = `M${x1},${y1} C${x1 - 80},${y1} ${x2},${y1 + 10} ${x2},${y2}`;
+    } else if (mode === "loop") {       // queued emergency → back to triage
+      [x1, y1] = [A.x + S / 2, A.y]; [x2, y2] = [B.x + 95, B.y + 90];
+      d = `M${x1},${y1} C${x1},${y1 - 120} ${x2 + 40},${560} ${x2},${y2 + 110}`;
+    } else {
+      const dx = Math.max(40, Math.abs(x2 - x1) / 2);
+      d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+    }
+    const dashed = mode === "loop" || mode === "back";
+    svg.append(el("path", { d, fill: "none", stroke: mode === "loop" ? "#f59e0b" : "#6b6b76", "stroke-width": 2, "marker-end": "url(#arr)",
+      "stroke-dasharray": dashed ? "7 6" : "none", opacity: 0.95 }));
+    svg.append(el("circle", { cx: x1, cy: y1, r: 4, fill: "#8c8c97" }));
+    if (label) {
+      let lx = (x1 + x2) / 2, ly = (y1 + y2) / 2 - 8;
+      if (mode === "loop") { lx = x1 - 135; ly = y1 - 110; }
+      if (mode === "down") { lx = x1 + 14; ly = (y1 + y2) / 2; }
+      svg.append(el("text", { x: lx, y: ly, fill: mode === "loop" ? "#f59e0b" : "#9a9aa6", "font-size": 12, "font-family": FONT, "text-anchor": mode === "down" ? "start" : "middle" }, label));
+    }
+  }
+
+  // nodes
+  for (const n of N) {
+    const { w, h } = box(n);
+    const c = n.color || COLOR[n.kind] || "#9a9aa6";
+    const g = el("g");
+    if (n.kind === "trigger") {
+      g.append(el("path", { d: `M${n.x + 18},${n.y} H${n.x + w - 10} Q${n.x + w},${n.y} ${n.x + w},${n.y + 10} V${n.y + h - 10} Q${n.x + w},${n.y + h} ${n.x + w - 10},${n.y + h} H${n.x + 18} Q${n.x},${n.y + h} ${n.x},${n.y + h - 18} V${n.y + 18} Q${n.x},${n.y} ${n.x + 18},${n.y} Z`,
+        fill: "#2a2a30", stroke: c, "stroke-width": 2 }));
+      g.append(el("text", { x: n.x - 14, y: n.y + h / 2 + 6, fill: c, "font-size": 18, "font-family": FONT }, "⚡"));
+    } else {
+      g.append(el("rect", { x: n.x, y: n.y, width: w, height: h, rx: n.kind === "agent" ? 14 : 12, fill: "#2a2a30", stroke: n.kind === "agent" ? "#5a5a64" : c, "stroke-width": n.kind === "agent" ? 1.5 : 2 }));
+    }
+    if (n.kind === "agent") {
+      g.append(el("rect", { x: n.x + 14, y: n.y + 22, width: 46, height: 46, rx: 12, fill: c, opacity: 0.18 }));
+      g.append(el("text", { x: n.x + 37, y: n.y + 54, "font-size": 24, "text-anchor": "middle", "font-family": FONT }, n.icon));
+      g.append(el("text", { x: n.x + 72, y: n.y + 42, fill: "#f2f2f5", "font-size": 16, "font-weight": 700, "font-family": FONT }, n.label));
+      g.append(el("text", { x: n.x + 72, y: n.y + 62, fill: "#a5a5b0", "font-size": 12, "font-family": FONT }, n.sub));
+      // sub-node connectors like n8n (Model / Memory / Tool)
+      n.tools.forEach((t, i) => {
+        const px = n.x + 45 + i * (w - 90), py = n.y + h;
+        const cx = px, cy = py + 100;
+        g.append(el("path", { d: `M${px},${py} L${cx},${cy - 30}`, stroke: "#6b6b76", "stroke-width": 1.6, "stroke-dasharray": "5 5", fill: "none" }));
+        g.append(el("rect", { x: px - 5, y: py - 5, width: 10, height: 10, transform: `rotate(45 ${px} ${py})`, fill: "#8c8c97" }));
+        g.append(el("text", { x: px + 8, y: py + 22, fill: "#8c8c97", "font-size": 11, "font-family": FONT }, t.tag));
+        g.append(el("circle", { cx, cy, r: 30, fill: "#2a2a30", stroke: t.c || c, "stroke-width": 2 }));
+        g.append(el("text", { x: cx, y: cy + 8, "font-size": 22, "text-anchor": "middle", "font-family": FONT }, t.icon));
+        g.append(el("text", { x: cx, y: cy + 50, fill: "#d8d8de", "font-size": 12.5, "text-anchor": "middle", "font-family": FONT, "font-weight": 600 }, t.label));
+      });
+    } else {
+      g.append(el("text", { x: n.x + w / 2, y: n.y + h / 2 + 11, "font-size": 30, "text-anchor": "middle", "font-family": FONT }, n.icon));
+      g.append(el("text", { x: n.x + w / 2, y: n.y + h + 22, fill: "#f2f2f5", "font-size": 14, "font-weight": 700, "text-anchor": "middle", "font-family": FONT }, n.label));
+      g.append(el("text", { x: n.x + w / 2, y: n.y + h + 40, fill: "#a5a5b0", "font-size": 11.5, "text-anchor": "middle", "font-family": FONT }, n.sub));
+    }
+    svg.append(g);
+  }
+  // "Execute" button like n8n
+  const ex = el("g");
+  ex.append(el("rect", { x: 1370, y: 905, width: 290, height: 52, rx: 12, fill: "#ff6d3a", filter: "url(#glow)" }));
+  ex.append(el("text", { x: 1515, y: 938, fill: "#fff", "font-size": 18, "font-weight": 700, "text-anchor": "middle", "font-family": FONT }, "▶  Execute: Dispatch ambulance"));
+  svg.append(ex);
+}
+draw();
+
+// ---------------------------------------------------------------- export PNG
+function svgImage() {
+  const xml = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  return new Promise((res) => { img.onload = () => res(img); });
+}
+function save(canvas, name) {
+  const a = document.createElement("a");
+  a.download = name;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+}
+document.getElementById("pngSlide").onclick = async () => {
+  const img = await svgImage();
+  const c = document.createElement("canvas");
+  c.width = 3400; c.height = 2000;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  save(c, "karachi-emergency-ai-workflow.png");
+};
+document.getElementById("pngInsta").onclick = async () => {
+  const img = await svgImage();
+  const c = document.createElement("canvas");
+  c.width = 1080; c.height = 1350;                       // Instagram portrait post
+  const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 0, 1350);
+  bg.addColorStop(0, "#1d1420"); bg.addColorStop(0.35, "#17171b"); bg.addColorStop(1, "#101015");
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+  g.fillStyle = "#ff4b4f"; g.beginPath(); g.roundRect(60, 70, 84, 84, 22); g.fill();
+  g.font = "46px Segoe UI Emoji"; g.textAlign = "center"; g.fillText("🚑", 102, 128);
+  g.textAlign = "left"; g.fillStyle = "#ffffff"; g.font = "700 50px Segoe UI";
+  g.fillText("Karachi Emergency AI", 166, 112);
+  g.fillStyle = "#b7b7c2"; g.font = "26px Segoe UI";
+  g.fillText("Agentic ambulance dispatch · AI Lab project", 168, 150);
+  const chips = ["5 AI agents", "A* · UCS · BFS · Greedy", "Real Karachi roads", "3D map", "PostgreSQL"];
+  let x = 60;
+  g.font = "600 22px Segoe UI";
+  for (const t of chips) {
+    const w = g.measureText(t).width + 34;
+    g.fillStyle = "#2a2a31"; g.beginPath(); g.roundRect(x, 196, w, 44, 22); g.fill();
+    g.fillStyle = "#ffb199"; g.fillText(t, x + 17, 226);
+    x += w + 12;
+    if (x > 960) break;
+  }
+  // diagram (1700x1000) scaled to the card
+  const W = 1000, H = W * 1000 / 1700;
+  g.save(); g.beginPath(); g.roundRect(40, 290, W, H, 24); g.clip();
+  g.drawImage(img, 40, 290, W, H); g.restore();
+  g.strokeStyle = "#34343c"; g.lineWidth = 2; g.beginPath(); g.roundRect(40, 290, W, H, 24); g.stroke();
+  const lines = [
+    "📍 Click an accident anywhere in Karachi",
+    "🩺 Triage Agent understands the emergency (even Roman Urdu)",
+    "🏥 Hospital Agent picks the right specialist hospital",
+    "⭐ A* finds the nearest route on 185,005 real intersections",
+    "🚑 3D ambulance drives it live, re-routes around closed roads",
+  ];
+  g.font = "27px Segoe UI";
+  lines.forEach((t, i) => { g.fillStyle = "#e6e6ec"; g.fillText(t, 60, 950 + i * 52); });
+  g.fillStyle = "#7c7c88"; g.font = "22px Segoe UI";
+  g.fillText("FastAPI · PostgreSQL · MapLibre 3D · Three.js · OpenStreetMap", 60, 1290);
+  save(c, "karachi-emergency-ai-instagram.png");
+};
+</script>
+</body>
+</html>
