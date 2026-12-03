@@ -101,14 +101,12 @@ Version 1.0 is an academic and technical simulation. A future FYP version may ad
 
 ## 7. Detailed Member Responsibility Matrix
 
-> **Note for the team:** Fill in the real names, roll numbers and division of work below. Each member should list only work they actually did.
-
 | Member | Finalized Role | Artificial Intelligence | Data Structures | Additional Responsibility |
 |---|---|---|---|---|
-| `[Member 1 name - Roll no.]` | AI Lead | Problem formulation, PEAS, agent design, A\* heuristic, Naive Bayes triage | Road graph (CSR), priority queues used by UCS/A\* | Project coordination |
-| `[Member 2 name - Roll no.]` | Search & Backend Lead | BFS, UCS, Greedy, multi-goal and reverse UCS, re-routing | Spatial grid index, snapping, route reconstruction | FastAPI backend, PostgreSQL |
-| `[Member 3 name - Roll no.]` | Frontend & UI/UX | - | - | 3D map, ambulance animation, HUD, pages |
-| `[Member 4 name - Roll no.]` | Data, Testing & Docs | Emergency-hospital knowledge base | - | Hospital data collection, testing, screenshots, documentation |
+| Faraz Ahmed (`CSC-25F-030`) | AI Lead | Problem formulation, PEAS, agent design, A\* heuristic, Naive Bayes triage | Road graph (CSR), priority queues used by UCS/A\* | Project coordination |
+| Hizbullah Tunio (`CSC-25F-084`) | Search & Backend Lead | BFS, UCS, Greedy, multi-goal and reverse UCS, re-routing | Spatial grid index, snapping, route reconstruction | FastAPI backend, PostgreSQL |
+| Abdul Azeem (`CSC-25F-089`) | Frontend & UI/UX | - | - | 3D map, ambulance animation, HUD, pages |
+| Uzair (`CSC-25F-020`) | Data, Testing & Docs | Emergency-hospital knowledge base | - | Hospital data collection, testing, screenshots, documentation |
 
 ### Git and Co-Authoring Workflow
 

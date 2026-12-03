@@ -52,14 +52,12 @@ Detailed diagrams: [System Architecture](docs/07_System_Architecture_and_Compone
 
 ## Team Division
 
-> Fill in the real names and roll numbers. Each member lists only work they actually did.
-
 | Member | Role | Main work |
 |---|---|---|
-| `[Member 1 name - Roll no.]` | AI Lead | Problem formulation, PEAS, agent design, A\* heuristic, Naive Bayes triage |
-| `[Member 2 name - Roll no.]` | Search & Backend Lead | BFS, UCS, Greedy, multi-goal/reverse UCS, re-routing, FastAPI, PostgreSQL |
-| `[Member 3 name - Roll no.]` | Frontend & UI/UX | 3D map, ambulance animation, HUD, pages |
-| `[Member 4 name - Roll no.]` | Data, Testing & Docs | Hospital data, testing, screenshots, documentation |
+| Faraz Ahmed (`CSC-25F-030`) | AI Lead | Problem formulation, PEAS, agent design, A\* heuristic, Naive Bayes triage |
+| Hizbullah Tunio (`CSC-25F-084`) | Search & Backend Lead | BFS, UCS, Greedy, multi-goal/reverse UCS, re-routing, FastAPI, PostgreSQL |
+| Abdul Azeem (`CSC-25F-089`) | Frontend & UI/UX | 3D map, ambulance animation, HUD, pages |
+| Uzair (`CSC-25F-020`) | Data, Testing & Docs | Hospital data, testing, screenshots, documentation |
 
 ### Detailed Ownership
 
