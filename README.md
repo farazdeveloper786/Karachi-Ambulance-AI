@@ -63,14 +63,6 @@ Detailed diagrams: [System Architecture](docs/07_System_Architecture_and_Compone
 
 See the responsibility matrix in [Project Proposal §7](docs/01_Project_Proposal.md) and the module table in [SRS §3](docs/02_SRS_Requirements.md).
 
-### Git and Co-Authoring Workflow
-
-Each member commits only work they actually completed. When a member helps with someone else's code, documentation or testing, the commit records that help with a trailer:
-
-```text
-Co-authored-by: <helper name> <verified GitHub noreply address>
-```
-
 ## Directory Map
 
 ```text

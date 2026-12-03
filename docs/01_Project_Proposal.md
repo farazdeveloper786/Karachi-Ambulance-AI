@@ -107,7 +107,3 @@ Version 1.0 is an academic and technical simulation. A future FYP version may ad
 | Hizbullah Tunio (`CSC-25F-084`) | Search & Backend Lead | BFS, UCS, Greedy, multi-goal and reverse UCS, re-routing | Spatial grid index, snapping, route reconstruction | FastAPI backend, PostgreSQL |
 | Abdul Azeem (`CSC-25F-089`) | Frontend & UI/UX | - | - | 3D map, ambulance animation, HUD, pages |
 | Uzair (`CSC-25F-020`) | Data, Testing & Docs | Emergency-hospital knowledge base | - | Hospital data collection, testing, screenshots, documentation |
-
-### Git and Co-Authoring Workflow
-
-Each member commits only work they actually completed. When one member helps another with code, documentation or testing, the commit includes a `Co-authored-by` trailer for the helper, using their verified GitHub noreply address. This records real help without claiming work that was not done.

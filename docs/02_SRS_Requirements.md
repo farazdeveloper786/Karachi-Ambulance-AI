@@ -32,12 +32,6 @@ Default development accounts (created by `database/seed.sql`, for local demonstr
 | Frontend | `frontend/` | Live Dispatch, Algorithm Lab, History, Admin, Workflow pages |
 | Data scripts | `scripts/` | Road-graph build, OSM places/hospitals, seed generation, database setup |
 
-> **Note for the team:** Add the owner of each module (names from the responsibility matrix in `01_Project_Proposal.md`).
-
-### Git and Co-Authoring Workflow
-
-Each member commits only work they actually completed. Help from another member is recorded with a `Co-authored-by: <name> <verified GitHub noreply address>` trailer on the commit.
-
 ## 4. Functional Requirements
 
 ### FR-01: Emergency Location Input
